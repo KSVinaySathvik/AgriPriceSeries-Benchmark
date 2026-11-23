@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.bak
+data/
+results/
+tasks.txt
+*.log
+*.pth
