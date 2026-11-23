@@ -53,7 +53,7 @@ def summarize_sweep(results_dir):
     if records:
         df = pd.DataFrame(records)
         cols = ["Crop", "Dataset", "Model", "Horizon", "MSE", "RMSE", "R2", "R2_market", "MAPE", "COV", "MASE", "Setting", "Loss", "Training"]
-        # Ensure only existing columns are reordered
+        # reorder only the columns that exist
         df = df[[c for c in cols if c in df.columns]]
         df = df.sort_values(["Crop", "Dataset", "Model", "Horizon", "Loss"]).reset_index(drop=True)
         out_path = os.path.join(results_dir, "sweep_summary.csv")
