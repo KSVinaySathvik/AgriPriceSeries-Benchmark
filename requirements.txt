@@ -9,3 +9,4 @@ numba
 shap
 xlstm
 torch_geometric
+pytest

@@ -1,8 +1,28 @@
-# KSAMB Price Prediction
+# AgriPriceSeries Benchmark
 
-Multi-horizon forecasting of agricultural commodity prices (modal price per APMC market) with deep time-series models. Built at the Game Theory Lab, IISc, as part of work with the Karnataka State Agricultural Marketing Board (KSAMB).
+[![tests](https://github.com/SummmerKing/AgriPriceSeries-Benchmark/actions/workflows/tests.yml/badge.svg)](https://github.com/SummmerKing/AgriPriceSeries-Benchmark/actions/workflows/tests.yml)
 
-The main entry point is a sweep that trains every model × loss × horizon combination on every crop/state dataset and collects the metrics into one table.
+Multi-horizon forecasting of daily modal prices for agricultural commodities across Indian APMC markets, built at the Game Theory Lab, IISc, as part of work with the Karnataka State Agricultural Marketing Board (KSAMB) on short-term price signals for policy.
+
+The repository benchmarks deep time-series models (PatchTST, iTransformer, TimesNet, N-BEATS, xLSTM-Mixer, DLinear, LSTM, GNN-LSTM) under several training losses (MSE, MAE, Huber, quantile, DILATE, TILDE-Q, TDAlign, FreDF) and forecast horizons from 7 to 120 days, on every crop and state dataset, with one command.
+
+## Why the evaluation looks the way it does
+
+Daily mandi prices are highly persistent, so a forecast that copies the last observed price already scores well on level metrics such as R², RMSE and MAPE. In our benchmark, deep models tuned with Bayesian optimization often failed to beat this naive forecast once it was measured properly. The evaluation is therefore built around it:
+
+- every metric is computed on the **nth-day forecast** (the prediction made h days ahead), in nominal prices;
+- **MASE** divides the model's error by the error of the persistence forecast, so MASE < 1 means the model adds information beyond the last known price;
+- **R2_market** averages R² per market, because pooling markets with very different price levels inflates R²;
+- metrics are reported both on all days and on **reported days only**, excluding imputed prices.
+
+```mermaid
+flowchart LR
+    A[Agmarknet prices + daily weather + arrivals] --> B[Preprocessing.ipynb<br/>grade filtering, outlier removal, PCHIP imputation]
+    B --> C[scripts/sweep_fast.sh<br/>model x loss x horizon x dataset]
+    C --> D[run.py<br/>train, evaluate nth-day forecast]
+    D --> E[results.csv per run]
+    E --> F[summarize_results.py<br/>sweep_summary.csv]
+```
 
 ## Layout
 
@@ -29,6 +49,7 @@ The main entry point is a sweep that trains every model × loss × horizon combi
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+python -m pytest tests -q        # metric definitions, no GPU needed
 ```
 
 The sweep needs a CUDA GPU. `torch_geometric` is only used by `gnn_lstm`, but `src/models/__init__.py` imports every model, so it has to be installed.
