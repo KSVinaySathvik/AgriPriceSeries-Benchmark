@@ -4,6 +4,15 @@ This repository contains the code for benchmarking deep time-series models on da
 
 The benchmark covers eight models (PatchTST, iTransformer, TimesNet, N-BEATS, xLSTM-Mixer, DLinear, LSTM, GNN-LSTM), eight training losses (MSE, MAE, Huber, quantile, DILATE, TILDE-Q, TDAlign, FreDF) and forecast horizons from 7 to 120 days, on every crop and state dataset.
 
+## Paper
+
+**Benchmarking Deep and Foundation Models for Agricultural Crop Price Forecasting**
+Geetha Charan, Kodur Sai Vinay Sathvik, Manojkumar Patil, V. Priyanka, Rohit P Suresh, Samip Poudel, Piyush Kumar, PVL Gayathri, Mayank Ratan Bhardwaj, Y. Narahari
+
+[PDF](paper/agripriceseries-preprint.pdf) · arXiv version coming soon
+
+The paper benchmarks five deep time-series architectures, seven zero-shot time-series foundation models and classical baselines on AgriPriceSeries, 20 crop–state combinations across 10 crops (2014–2025), at horizons of 7 to 120 days. Zero-shot foundation models, led by Toto 2.0, are the most accurate family at every horizon. Two case studies, the October 2024 tomato price spike at Kolar and the 2025 maize price crash in Karnataka, examine what price-only forecasts could have signalled ahead of each event.
+
 ## Evaluation
 
 Daily mandi prices are highly persistent, so a forecast that copies the last observed price already scores well on level metrics such as R², RMSE and MAPE. In our benchmark, deep models tuned with Bayesian optimization often failed to beat this naive forecast once it was measured properly. The evaluation is built around this:
