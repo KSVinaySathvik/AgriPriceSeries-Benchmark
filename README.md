@@ -1,48 +1,28 @@
 # AgriPriceSeries Benchmark
 
-[![tests](https://github.com/SummmerKing/AgriPriceSeries-Benchmark/actions/workflows/tests.yml/badge.svg)](https://github.com/SummmerKing/AgriPriceSeries-Benchmark/actions/workflows/tests.yml)
+This repository contains the code for benchmarking deep time-series models on daily modal prices of agricultural commodities in Indian APMC markets. It was developed at the Game Theory Lab, IISc, as part of work with the Karnataka State Agricultural Marketing Board (KSAMB) on short-term price forecasts for policy.
 
-Multi-horizon forecasting of daily modal prices for agricultural commodities across Indian APMC markets, built at the Game Theory Lab, IISc, as part of work with the Karnataka State Agricultural Marketing Board (KSAMB) on short-term price signals for policy.
+The benchmark covers eight models (PatchTST, iTransformer, TimesNet, N-BEATS, xLSTM-Mixer, DLinear, LSTM, GNN-LSTM), eight training losses (MSE, MAE, Huber, quantile, DILATE, TILDE-Q, TDAlign, FreDF) and forecast horizons from 7 to 120 days, on every crop and state dataset.
 
-The repository benchmarks deep time-series models (PatchTST, iTransformer, TimesNet, N-BEATS, xLSTM-Mixer, DLinear, LSTM, GNN-LSTM) under several training losses (MSE, MAE, Huber, quantile, DILATE, TILDE-Q, TDAlign, FreDF) and forecast horizons from 7 to 120 days, on every crop and state dataset, with one command.
+## Evaluation
 
-## Why the evaluation looks the way it does
+Daily mandi prices are highly persistent, so a forecast that copies the last observed price already scores well on level metrics such as R², RMSE and MAPE. In our benchmark, deep models tuned with Bayesian optimization often failed to beat this naive forecast once it was measured properly. The evaluation is built around this:
 
-Daily mandi prices are highly persistent, so a forecast that copies the last observed price already scores well on level metrics such as R², RMSE and MAPE. In our benchmark, deep models tuned with Bayesian optimization often failed to beat this naive forecast once it was measured properly. The evaluation is therefore built around it:
+- Every metric is computed on the nth-day forecast (the prediction made h days ahead), in nominal prices.
+- MASE divides the model's error by the error of the persistence forecast, so MASE < 1 means the model adds information beyond the last known price.
+- R2_market averages R² per market, because pooling markets with very different price levels inflates R².
+- Metrics are reported both on all days and on reported days only, excluding imputed prices.
 
-- every metric is computed on the **nth-day forecast** (the prediction made h days ahead), in nominal prices;
-- **MASE** divides the model's error by the error of the persistence forecast, so MASE < 1 means the model adds information beyond the last known price;
-- **R2_market** averages R² per market, because pooling markets with very different price levels inflates R²;
-- metrics are reported both on all days and on **reported days only**, excluding imputed prices.
+## Repository Structure
 
-```mermaid
-flowchart LR
-    A[Agmarknet prices + daily weather + arrivals] --> B[Preprocessing.ipynb<br/>grade filtering, outlier removal, PCHIP imputation]
-    B --> C[scripts/sweep_fast.sh<br/>model x loss x horizon x dataset]
-    C --> D[run.py<br/>train, evaluate nth-day forecast]
-    D --> E[results.csv per run]
-    E --> F[summarize_results.py<br/>sweep_summary.csv]
-```
-
-## Layout
-
-```
-.
-├── Preprocessing.ipynb      raw APMC cleaning, grade filtering, outlier detection, PCHIP imputation
-├── run.py                   single run: preprocess, train, evaluate
-├── scripts/
-│   ├── sweep_fast.sh        full sweep: builds tasks.txt, runs it in parallel, summarizes
-│   ├── parallel_runner.py   runs tasks.txt across GPUs (N jobs per GPU)
-│   ├── summarize_results.py collects every results.csv into one table
-│   └── recompute_metrics.py rebuilds results.csv from saved preds/targets
-├── configs/                 per-model YAML hyperparameters
-└── src/
-    ├── data_provider/       CSV to tensors, scaling, splits, datasets
-    ├── engine/              trainer, sliding-window trainer, evaluator, metrics
-    ├── models/              PatchTST, TimesNet, xLSTM-Mixer, iTransformer, N-BEATS, DLinear, LSTM, GNN-LSTM
-    ├── losses/              MSE, MAE, Huber, MASE, quantile, DILATE, TILDE-Q, TDAlign, FreDF
-    └── utils/               model/loss registry, seeding
-```
+- **Preprocessing.ipynb**: cleaning of the raw APMC data, grade filtering, outlier detection and PCHIP imputation.
+- **run.py**: a single run (preprocess, train, evaluate).
+- **scripts/**: the full sweep (`sweep_fast.sh`), the multi-GPU task runner, result summarization, and recomputation of metrics from saved predictions.
+- **configs/**: per-model YAML hyperparameters and per-horizon configs.
+- **src/data_provider/**: conversion of the CSVs to tensors, scaling, splits and datasets.
+- **src/engine/**: trainers (standard and sliding-window), evaluator and metrics.
+- **src/models/** and **src/losses/**: the models and losses listed above, each registered by name.
+- **tests/**: checks of the metric definitions (no GPU needed).
 
 ## Setup
 
